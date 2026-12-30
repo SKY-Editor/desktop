@@ -20,7 +20,7 @@
     "dist": "node scripts/sync-version.mjs && electron-builder --win nsis portable --x64"
   },
   "dependencies": {
-    "semver": "^7.7.3"
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "@babel/core": "^7.28.4",
