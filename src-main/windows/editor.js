@@ -3,7 +3,7 @@ const path = require('path');
 const nodeURL = require('url');
 const zlib = require('zlib');
 const nodeCrypto = require('crypto');
-const {app, dialog} = require('electron');
+const {app, dialog, shell} = require('electron');
 const ProjectRunningWindow = require('./project-running-window');
 const AddonsWindow = require('./addons');
 const DesktopSettingsWindow = require('./desktop-settings');
@@ -19,6 +19,9 @@ const privilegedFetch = require('../fetch');
 const RichPresence = require('../rich-presence.js');
 const FileAccessWindow = require('./file-access-window.js');
 const ExtensionDocumentationWindow = require('./extension-documentation.js');
+const SecurityPromptWindow = require('./security-prompt');
+// SKYEditor Agent v3（R5）：桌面宿主桥（窗口列表 / safeStorage 密钥 / 跨窗口广播）
+const AgentHost = require('../agent-host');
 
 const TYPE_FILE = 'file';
 const TYPE_URL = 'url';
@@ -219,6 +222,11 @@ class EditorWindow extends ProjectRunningWindow {
   constructor (initialFile, isInitiallyFullscreen) {
     super();
 
+    // 无边框窗口不需要系统菜单栏；快捷键仍由窗口的 before-input-event 处理。
+    if (process.platform !== 'darwin') {
+      this.window.setMenuBarVisibility(false);
+    }
+
     /**
      * Ideally we would revoke access after loading a new project, but our file handle handling in
      * the GUI isn't robust enough for that yet. We do at least use random file handle IDs which
@@ -306,6 +314,40 @@ class EditorWindow extends ProjectRunningWindow {
       e.returnValue = isInitiallyFullscreen;
     });
 
+    // 无边框窗口：菜单栏即标题栏，窗口按钮由渲染进程绘制。
+    this.ipc.on('sky-window:minimize', () => {
+      this.window.minimize();
+    });
+    this.ipc.on('sky-window:toggle-maximize', () => {
+      if (this.window.isMaximized()) {
+        this.window.unmaximize();
+      } else {
+        this.window.maximize();
+      }
+    });
+    this.ipc.on('sky-window:close', () => {
+      this.window.close();
+    });
+    this.ipc.handle('sky-window:is-maximized', () => this.window.isMaximized());
+    this.ipc.handle('sky-window:is-fullscreen', () => this.window.isFullScreen());
+
+    const sendWindowState = () => {
+      if (this.window.isDestroyed()) {
+        return;
+      }
+      this.window.webContents.send('sky-window:maximized', this.window.isMaximized());
+    };
+    const sendFullscreenState = () => {
+      if (this.window.isDestroyed()) {
+        return;
+      }
+      this.window.webContents.send('sky-window:fullscreen', this.window.isFullScreen());
+    };
+    this.window.on('maximize', sendWindowState);
+    this.window.on('unmaximize', sendWindowState);
+    this.window.on('enter-full-screen', sendFullscreenState);
+    this.window.on('leave-full-screen', sendFullscreenState);
+
     this.ipc.handle('get-initial-file', () => {
       return this.activeFileId;
     });
@@ -321,7 +363,7 @@ class EditorWindow extends ProjectRunningWindow {
     });
 
     this.ipc.on('set-locale', async (event, locale) => {
-      if (settings.locale !== locale) {
+      if (typeof locale === 'string' && settings.locale !== locale) {
         settings.locale = locale;
         updateLocale(locale);
 
@@ -335,6 +377,73 @@ class EditorWindow extends ProjectRunningWindow {
       event.returnValue = {
         strings: getStrings()
       };
+    });
+
+    // 界面里的「桌面」设置页通过 preload 的 EditorPreload 读写这些项。
+    // 只有这里（桌面壳）认识它们，共享界面不直接碰 settings。
+    this.ipc.on('get-desktop-settings', (event) => {
+      // Imported late due to circular dependencies.
+      const {isUpdateCheckerAllowed} = require('../update-checker');
+      event.returnValue = {
+        updateChecker: settings.updateChecker,
+        updateCheckerAllowed: isUpdateCheckerAllowed(),
+        microphone: settings.microphone,
+        camera: settings.camera,
+        hardwareAcceleration: settings.hardwareAcceleration,
+        backgroundThrottling: settings.backgroundThrottling,
+        bypassCORS: settings.bypassCORS,
+        spellchecker: settings.spellchecker,
+        exitFullscreenOnEscape: settings.exitFullscreenOnEscape,
+        richPresence: settings.richPresence,
+        richPresenceAvailable: RichPresence.isAvailable(),
+        crashDumps: settings.crashDumps
+      };
+    });
+
+    const DESKTOP_SETTING_KEYS = new Set([
+      'updateChecker',
+      'microphone',
+      'camera',
+      'hardwareAcceleration',
+      'backgroundThrottling',
+      'bypassCORS',
+      'spellchecker',
+      'exitFullscreenOnEscape',
+      'richPresence',
+      'crashDumps'
+    ]);
+    this.ipc.handle('set-desktop-setting', async (event, key, value) => {
+      if (!DESKTOP_SETTING_KEYS.has(key)) {
+        return null;
+      }
+      settings[key] = value;
+
+      // These take effect immediately; the rest apply on the next app start,
+      // matching the original desktop settings window.
+      if (key === 'backgroundThrottling' || key === 'spellchecker') {
+        // Imported late due to circular dependencies.
+        const AbstractWindow = require('./abstract');
+        AbstractWindow.settingsChanged();
+      } else if (key === 'richPresence') {
+        if (value) {
+          RichPresence.enable();
+        } else {
+          RichPresence.disable();
+        }
+      }
+
+      await settings.save();
+      return null;
+    });
+
+    this.ipc.handle('enumerate-media-devices', () => this.enumerateMediaDevices());
+
+    this.ipc.handle('open-user-data', () => shell.openPath(app.getPath('userData')));
+
+    this.ipc.handle('open-crash-dumps', async () => {
+      const crashDumps = app.getPath('crashDumps');
+      await fsPromises.mkdir(crashDumps, {recursive: true});
+      shell.showItemInFolder(crashDumps);
     });
 
     this.ipc.handle('set-changed', (event, changed) => {
@@ -354,6 +463,10 @@ class EditorWindow extends ProjectRunningWindow {
     this.ipc.handle('closed-file', () => {
       this.activeFileId = null;
       this.window.setRepresentedFilename('');
+    });
+
+    this.ipc.handle('drop-permissions', () => {
+      SecurityPromptWindow.dropPermissions(this.window);
     });
 
     this.ipc.handle('show-open-file-picker', async () => {
@@ -568,8 +681,21 @@ class EditorWindow extends ProjectRunningWindow {
       this.isInEditorFullScreen = !!isFullScreen;
     });
 
+    // R5：注册 window.skyAgentHost ↔ 主进程的 sky-agent:invoke 通道
+    AgentHost.attach(this);
+
     this.loadURL('tw-editor://./gui/gui.html');
     this.show();
+  }
+
+  getWindowOptions () {
+    // 去掉 Electron 原生标题栏，让编辑器顶栏直接成为窗口标题栏。
+    return {
+      ...super.getWindowOptions(),
+      frame: false,
+      thickFrame: true,
+      autoHideMenuBar: true
+    };
   }
 
   getPreload () {

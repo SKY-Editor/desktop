@@ -1,0 +1,47 @@
+{
+  "name": "skyeditor-setup",
+  "productName": "SKYEditor Setup",
+  "version": "1.0.0",
+  "description": "SKYEditor 安装程序（7 页自定义界面，内部调用官方 NSIS 安装核心）",
+  "author": "SKYEditor",
+  "license": "GPL-3.0",
+  "private": true,
+  "main": "electron/main.js",
+  "build": {
+    "appId": "org.skyeditor.setup",
+    "productName": "SKYEditor Setup",
+    "electronVersion": "42.4.1",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "styles.css",
+      "assets/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "payload",
+        "to": "installer"
+      }
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "SKYEditor-Setup-${version}-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "SKYEditor-Setup-${version}-x64.${ext}"
+    }
+  }
+}

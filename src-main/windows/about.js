@@ -1,6 +1,6 @@
 const AbstractWindow = require('./abstract');
 const {translate} = require('../l10n');
-const packageJSON = require('../../package.json');
+const appVersion = require('../app-version.json');
 const {APP_NAME} = require('../brand');
 const {getDist, getPlatform} = require('../platform');
 
@@ -14,7 +14,7 @@ class AboutWindow extends AbstractWindow {
 
     this.ipc.on('get-info', (event) => {
       event.returnValue = {
-        version: packageJSON.version,
+        version: appVersion.display,
         dist: getDist(),
         electron: process.versions.electron,
         platform: getPlatform(),

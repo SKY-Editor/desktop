@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SKYEditor 安装程序</title>
+  <link rel="icon" href="assets/se-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 7.5V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l1.4-1.4a5 5 0 0 0-7.1-7.1L10 6"/><path d="M14 11a5 5 0 0 0-7.1-.1l-1.4 1.4a5 5 0 0 0 7.1 7.1L14 18"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M14 4c3.5 0 6 2.5 6 6-2.2 4.4-6.3 7.2-10 8l-4-4c.8-3.7 3.6-7.8 8-10Z"/><path d="M9 15l-4 4M8 10l6 6"/><circle cx="15" cy="9" r="1.2"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><path d="M12 7.5h.01"/></symbol>
+    <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 9h16.4M3.8 15h16.4"/><path d="M12 3.5c2.2 2.2 3.3 5 3.3 8.5s-1.1 6.3-3.3 8.5c-2.2-2.2-3.3-5-3.3-8.5S9.8 5.7 12 3.5Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <div class="stage">
+    <main class="window-shell" id="installerWindow" data-page="welcome">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark"><img src="assets/se-logo.svg" alt="SKYEditor"></div>
+          <div class="brand-copy">
+            <span class="brand-name">SKYEditor</span>
+            <span class="brand-sub">Installer</span>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="安装步骤" data-i18n-aria="common.steps">
+          <button class="step is-active" type="button" data-step="welcome" data-preview="welcome" aria-current="step" data-i18n="tabs.welcome">首页</button>
+          <button class="step" type="button" data-step="license" data-preview="license" data-i18n="tabs.license">协议</button>
+          <button class="step" type="button" data-step="path" data-preview="path" data-i18n="tabs.path">位置</button>
+          <button class="step" type="button" data-step="language" data-preview="language" data-i18n="tabs.language">语言</button>
+          <button class="step" type="button" data-step="options" data-preview="options" data-i18n="tabs.options">选项</button>
+          <button class="step" type="button" data-step="progress" data-preview="progress" data-i18n="tabs.progress">安装</button>
+          <button class="step" type="button" data-step="finish" data-preview="finish" data-i18n="tabs.finish">完成</button>
+        </nav>
+
+        <div class="window-controls">
+          <button class="window-btn" type="button" data-action="minimize" aria-label="最小化" data-i18n-aria="common.minimize">
+            <svg><use href="#i-minimize"/></svg>
+          </button>
+          <button class="window-btn window-btn-close" type="button" data-action="close" aria-label="关闭" data-i18n-aria="common.close">
+            <svg><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page is-active" data-page="welcome" aria-labelledby="welcome-title">
+          <div class="page-inner home-page">
+            <div class="home-logo">
+              <img src="assets/se-logo.svg" alt="SKYEditor Logo">
+            </div>
+            <h1 class="home-title" id="welcome-title">SKYEditor</h1>
+            <p class="home-subtitle">Desktop Installer</p>
+            <p class="home-meta" data-i18n="home.meta">Distant 1.0.0 内测版</p>
+
+            <div class="home-actions">
+              <button class="btn btn-primary btn-hero btn-long" type="button" data-next="license" data-i18n="home.install">
+                安装
+              </button>
+              <button class="home-cancel" type="button" data-action="close" data-i18n="home.cancel">取消</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" data-page="license" aria-labelledby="license-title">
+          <div class="page-inner license-page">
+            <div class="page-head">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="license.eyebrow">用户协议</span></p>
+              <h2 id="license-title" data-i18n="license.title">阅读并同意条款</h2>
+              <p class="lede" data-i18n="license.lede">安装前，请阅读并同意 SKYEditor 用户协议。协议会以当前安装器语言显示。</p>
+            </div>
+
+            <div class="license-meta">
+              <span data-i18n="license.doc">SKYEditor 用户协议</span>
+            </div>
+
+            <div class="license-frame-wrap">
+              <iframe class="license-frame" src="assets/skyeditor-terms.html?lang=zh-cn" title="SKYEditor 用户协议" data-i18n-title="license.frameTitle"></iframe>
+            </div>
+
+            <label class="check-row license-check" for="licenseAgree">
+              <input id="licenseAgree" type="checkbox">
+              <span class="check-box"><svg><use href="#i-check"/></svg></span>
+              <span class="check-copy">
+                <strong data-i18n="license.agree">我已阅读并同意《SKYEditor 用户协议》</strong>
+                <small data-i18n="license.minor">未满 18 岁，请由父母或监护人代为阅读并同意。</small>
+              </span>
+            </label>
+
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" data-back="welcome" data-i18n="common.back">上一步</button>
+              <button class="btn btn-primary btn-long" type="button" data-next="path" id="licenseNext" disabled data-i18n="common.continue">
+                继续
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" data-page="path" aria-labelledby="path-title">
+          <div class="page-inner">
+            <div class="page-head">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="path.eyebrow">安装位置</span></p>
+              <h2 id="path-title" data-i18n="path.title">选择安装位置</h2>
+              <p class="lede" data-i18n="path.lede">默认安装到当前用户目录，不触发 UAC。你也可以换成其他位置。</p>
+            </div>
+
+            <label class="field-label" for="installPath" data-i18n="path.label">安装目录</label>
+            <div class="path-field">
+              <svg><use href="#i-folder"/></svg>
+              <input id="installPath" type="text" spellcheck="false" value="C:\Users\你\AppData\Local\Programs\SKYEditor">
+              <button class="btn btn-small" type="button" id="browseBtn" data-i18n="path.browse">浏览</button>
+            </div>
+            <div class="inline-meta">
+              <span id="permissionHint">当前用户安装，不需要管理员权限</span>
+            </div>
+
+            <label class="check-row" for="perUser">
+              <input id="perUser" type="checkbox" checked>
+              <span class="check-box"><svg><use href="#i-check"/></svg></span>
+              <span class="check-copy">
+                <strong data-i18n="path.currentTitle">为当前用户安装</strong>
+                <small data-i18n="path.currentDesc">只写入当前账户的 AppData，卸载时也只影响当前用户。</small>
+              </span>
+            </label>
+
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" data-back="license" data-i18n="common.back">上一步</button>
+              <button class="btn btn-primary btn-long" type="button" data-next="language" data-i18n="common.continue">
+                继续
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" data-page="language" aria-labelledby="language-title">
+          <div class="page-inner language-page">
+            <div class="page-head">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="language.eyebrow">编辑器语言</span></p>
+              <h2 id="language-title" data-i18n="language.title">选择编辑器的默认语言</h2>
+              <p class="lede" data-i18n="language.lede">安装完成后，SKYEditor 会使用这个语言。之后也可以在编辑器设置中更改。</p>
+            </div>
+
+            <div class="language-card">
+              <div class="language-card-head">
+                <span class="language-icon"><svg><use href="#i-globe"/></svg></span>
+                <span class="language-card-copy">
+                  <strong data-i18n="language.cardTitle">SKYEditor 默认语言</strong>
+                  <small data-i18n="language.cardDesc">安装完成后，编辑器会使用这个语言。</small>
+                </span>
+              </div>
+
+              <label class="field-label language-field-label" for="editorLanguage" data-i18n="language.label">默认语言</label>
+              <div class="language-select-wrap">
+                <select id="editorLanguage" data-i18n-aria="language.selectAria"></select>
+                <svg><use href="#i-chevron"/></svg>
+              </div>
+              <p class="language-note" id="editorLanguageHint"></p>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" data-back="path" data-i18n="common.back">上一步</button>
+              <button class="btn btn-primary btn-long" type="button" data-next="options" data-i18n="common.continue">
+                继续
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" data-page="options" aria-labelledby="options-title">
+          <div class="page-inner">
+            <div class="page-head">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="options.eyebrow">安装选项</span></p>
+              <h2 id="options-title" data-i18n="options.title">安装选项</h2>
+              <p class="lede" data-i18n="options.lede">选择安装完成后要创建的内容，安装后也可以重新设置。</p>
+            </div>
+
+            <div class="option-grid">
+              <label class="option-row">
+                <span class="option-icon"><svg><use href="#i-monitor"/></svg></span>
+                <span class="option-copy"><strong data-i18n="options.desktop">桌面快捷方式</strong><small data-i18n="options.desktopDesc">在桌面放一个 SKYEditor 图标。</small></span>
+                <input class="switch" id="optDesktop" type="checkbox" checked>
+              </label>
+              <label class="option-row">
+                <span class="option-icon"><svg><use href="#i-menu"/></svg></span>
+                <span class="option-copy"><strong data-i18n="options.startMenu">开始菜单快捷方式</strong><small data-i18n="options.startMenuDesc">在开始菜单中创建 SKYEditor 文件夹。</small></span>
+                <input class="switch" id="optStartMenu" type="checkbox" checked>
+              </label>
+              <label class="option-row">
+                <span class="option-icon"><svg><use href="#i-link"/></svg></span>
+                <span class="option-copy"><strong data-i18n="options.assoc">关联 .sb3 .star .rj .rj2 .ocb 文件</strong><small data-i18n="options.assocDesc">双击这些文件时使用 SKYEditor 打开。</small></span>
+                <input class="switch" id="optAssoc" type="checkbox" checked>
+              </label>
+              <label class="option-row">
+                <span class="option-icon"><svg><use href="#i-rocket"/></svg></span>
+                <span class="option-copy"><strong data-i18n="options.launch">安装完成后启动</strong><small data-i18n="options.launchDesc">安装完成后自动打开 SKYEditor。</small></span>
+                <input class="switch" id="optLaunch" type="checkbox" checked>
+              </label>
+            </div>
+
+            <div class="install-summary">
+              <span><span data-i18n="options.summaryLead">将安装 </span><strong data-i18n="options.summaryVersion">SKYEditor Distant 1.0.0 内测版</strong></span>
+              <span data-i18n="options.summaryParts">编辑器 + 运行时 + 插件</span>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" data-back="language" data-i18n="common.back">上一步</button>
+              <button class="btn btn-primary btn-long" type="button" id="installBtn" data-i18n="home.install">
+                安装
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" data-page="progress" aria-labelledby="progress-title">
+          <div class="page-inner">
+            <div class="page-head">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="progress.eyebrow">正在安装</span></p>
+              <h2 id="progress-title" data-i18n="progress.title">正在安装 SKYEditor</h2>
+              <p class="lede" id="progressStatus" aria-live="polite" data-i18n="progress.preparing">正在准备安装…</p>
+            </div>
+
+            <div class="progress-panel">
+              <div class="progress-top">
+                <span class="progress-percent" id="progressPercent">0%</span>
+              </div>
+              <div class="progress-track" id="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+
+            <ol class="stage-list">
+              <li class="stage-item is-active" data-stage="0"><span class="stage-dot"></span><span data-i18n="progress.stageExtract">解压文件</span></li>
+              <li class="stage-item" data-stage="1"><span class="stage-dot"></span><span data-i18n="progress.stageShortcut">创建快捷方式</span></li>
+              <li class="stage-item" data-stage="2"><span class="stage-dot"></span><span data-i18n="progress.stageAssoc">注册关联</span></li>
+              <li class="stage-item" data-stage="3"><span class="stage-dot"></span><span data-i18n="progress.stageUninstall">写入卸载信息</span></li>
+              <li class="stage-item" data-stage="4"><span class="stage-dot"></span><span data-i18n="progress.stageDone">完成</span></li>
+            </ol>
+
+            <p class="install-log" id="installLog">目标目录：C:\Users\你\AppData\Local\Programs\SKYEditor</p>
+          </div>
+        </section>
+
+        <section class="page" data-page="finish" aria-labelledby="finish-title">
+          <div class="page-inner finish-page">
+            <div class="finish-mark" aria-hidden="true">
+              <svg viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="31"/>
+                <path d="M22 36.5l9 9 19-20"/>
+              </svg>
+            </div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="finish.eyebrow">安装完成</span></p>
+            <h2 id="finish-title" data-i18n="finish.title">SKYEditor 已准备好</h2>
+            <p class="lede" data-i18n="finish.lede">编辑器、运行时和插件已经安装到这台电脑。</p>
+
+            <p class="finish-location">
+              <svg><use href="#i-location"/></svg>
+              <span id="finishPath">C:\Users\你\AppData\Local\Programs\SKYEditor</span>
+            </p>
+
+            <label class="launch-row" for="finishLaunch">
+              <span class="launch-copy">
+                <strong data-i18n="finish.launch">立即启动 SKYEditor</strong>
+                <small data-i18n="finish.launchDesc">打开编辑器并进入首页。</small>
+              </span>
+              <input class="switch" id="finishLaunch" type="checkbox" checked>
+            </label>
+
+            <div class="finish-actions">
+              <button class="btn btn-primary" type="button" data-action="finish" data-i18n="finish.button">完成</button>
+              <button class="finish-open-folder" type="button" data-action="open-folder" data-i18n="finish.openFolder">打开安装目录</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="closeModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="closeTitle">
+      <div class="modal-icon"><svg><use href="#i-info"/></svg></div>
+      <h3 id="closeTitle" data-i18n="close.title">退出安装？</h3>
+      <p data-i18n="close.body">安装尚未完成，退出后不会保留当前进度。</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-action="dismiss" data-i18n="close.stay">继续安装</button>
+        <button class="btn btn-danger" type="button" data-action="confirm-close" data-i18n="close.exit">退出</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="gateModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateMessage">
+      <div class="modal-icon"><svg><use href="#i-info"/></svg></div>
+      <h3 id="gateTitle" data-i18n="gate.title">尚未同意用户协议</h3>
+      <p id="gateMessage" data-i18n="gate.body">安装前需要先阅读并同意《SKYEditor 用户协议》。你可以返回协议页完成勾选，或取消本次安装。</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-action="dismiss-gate" data-i18n="gate.cancel">取消</button>
+        <button class="btn btn-primary" type="button" data-action="go-license" data-i18n="gate.back">返回协议</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/editor-languages.js"></script>
+  <script src="assets/installer-i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
