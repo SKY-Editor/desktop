@@ -124,8 +124,13 @@ namespace SkyEditorInstaller
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         internal static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
 
+        [DllImport("dwmapi.dll")]
+        internal static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
         internal const int WM_NCLBUTTONDOWN = 0xA1;
         internal const int HTCAPTION = 0x2;
+        internal const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        internal const int DWMWCP_ROUND = 2;
     }
 
     internal sealed class InstallerHost : Form
@@ -197,6 +202,28 @@ namespace SkyEditorInstaller
         {
             base.OnHandleCreated(e);
             ApplyScaledSize("handle created");
+            ApplyRoundedCorners();
+        }
+
+        private void ApplyRoundedCorners()
+        {
+            if (!IsHandleCreated)
+            {
+                return;
+            }
+            int preference = NativeMethods.DWMWCP_ROUND;
+            try
+            {
+                NativeMethods.DwmSetWindowAttribute(
+                    Handle,
+                    NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE,
+                    ref preference,
+                    sizeof(int));
+            }
+            catch
+            {
+                // Windows 10 and older do not support DWM corner preferences.
+            }
         }
 
         protected override void WndProc(ref Message m)
