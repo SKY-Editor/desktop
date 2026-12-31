@@ -293,12 +293,20 @@ namespace SkyEditorInstaller
             }
         }
 
-        private async void OnShown(object sender, EventArgs e)
+        private void OnShown(object sender, EventArgs e)
+        {
+            ApplyScaledSize("shown");
+            Program.Log("Shown begin");
+            // 先把启动画面画出来，再创建 WebView2；避免 WebView2 初始化阻塞首帧绘制。
+            Refresh();
+            BeginInvoke(new Action(InitializeWebView));
+        }
+
+        private async void InitializeWebView()
         {
             try
             {
-                Program.Log("Shown begin");
-                ApplyScaledSize("shown");
+                Program.Log("WebView init begin");
                 webView = new WebView2();
                 webView.Dock = DockStyle.Fill;
                 webView.DefaultBackgroundColor = Color.White;

@@ -4,6 +4,9 @@ const nodeURL = require('url');
 const {app, protocol, net} = require('electron');
 const {getDist, getPlatform} = require('./platform');
 const packageJSON = require('../package.json');
+const {createWebProxyHandler} = require('./web-proxy');
+
+const webProxy = createWebProxyHandler();
 
 /**
  * @typedef Metadata
@@ -28,6 +31,7 @@ const FILE_SCHEMES = {
     supportFetch: true,
     secure: true,
     embeddable: true, // migration helper
+    proxy: true, // /api, /netease, /pdrive 同源反代（对齐 webpack devServer）
   },
   'tw-desktop-settings': {
     root: path.resolve(__dirname, '../src-renderer/desktop-settings'),
@@ -82,7 +86,9 @@ const FILE_SCHEMES = {
 
 const MIME_TYPES = new Map();
 MIME_TYPES.set('.html', 'text/html');
+MIME_TYPES.set('.css', 'text/css');
 MIME_TYPES.set('.js', 'text/javascript');
+MIME_TYPES.set('.mjs', 'text/javascript');
 MIME_TYPES.set('.map', 'application/json');
 MIME_TYPES.set('.txt', 'text/plain');
 MIME_TYPES.set('.json', 'application/json');
@@ -90,6 +96,7 @@ MIME_TYPES.set('.wav', 'audio/wav');
 MIME_TYPES.set('.svg', 'image/svg+xml');
 MIME_TYPES.set('.png', 'image/png');
 MIME_TYPES.set('.jpg', 'image/jpeg');
+MIME_TYPES.set('.webp', 'image/webp');
 MIME_TYPES.set('.gif', 'image/gif');
 MIME_TYPES.set('.cur', 'image/x-icon');
 MIME_TYPES.set('.ico', 'image/x-icon');
@@ -105,6 +112,13 @@ MIME_TYPES.set('.hex', 'application/octet-stream');
 MIME_TYPES.set('.zip', 'application/zip');
 MIME_TYPES.set('.xml', 'text/xml');
 MIME_TYPES.set('.md', 'text/markdown');
+MIME_TYPES.set('.wasm', 'application/wasm');
+MIME_TYPES.set('.webmanifest', 'application/manifest+json');
+MIME_TYPES.set('.sf2', 'application/octet-stream');
+MIME_TYPES.set('.ogg', 'audio/ogg');
+MIME_TYPES.set('.flac', 'audio/flac');
+MIME_TYPES.set('.m4a', 'audio/mp4');
+MIME_TYPES.set('.webm', 'video/webm');
 
 protocol.registerSchemesAsPrivileged(Object.entries(FILE_SCHEMES).map(([scheme, metadata]) => ({
   scheme,
@@ -216,6 +230,11 @@ const createModernProtocolHandler = (metadata) => {
     };
 
     try {
+      if (metadata.proxy) {
+        const proxyResponse = await webProxy(request);
+        if (proxyResponse) return proxyResponse;
+      }
+
       let parsedURL = new URL(request.url);
       if (parsedURL.pathname.endsWith('/') && metadata.directoryIndex) {
         parsedURL = new URL(metadata.directoryIndex, parsedURL);

@@ -130,6 +130,27 @@ module.exports = [
                         to: 'penguinmod'
                     },
                     {
+                        // /static/skyeditor-agent.js 等与 GUI 同源的静态资源（相对 gui.html 解析）
+                        from: path.join(FORK_ROOT, 'static'),
+                        to: 'static',
+                        noErrorOnMissing: true
+                    },
+                    {
+                        // 扩展制作器 iframe（gui/static/skyeditor-extensions-editor/index.html）
+                        from: path.resolve(__dirname, '../skyeditor-extensions-editor'),
+                        to: 'static/skyeditor-extensions-editor',
+                        globOptions: {
+                            ignore: ['.git/**', 'scripts/**', '**/*.md', '**/.gitignore']
+                        },
+                        noErrorOnMissing: true
+                    },
+                    {
+                        // 声音 / MIDI 编辑器 iframe（gui/static/sky-sound-editor/index.html）
+                        from: path.resolve(__dirname, '../sky-sound-editor/dist'),
+                        to: 'static/sky-sound-editor',
+                        noErrorOnMissing: true
+                    },
+                    {
                         context: 'src-renderer-webpack/editor/gui/',
                         from: '*.html'
                     }
