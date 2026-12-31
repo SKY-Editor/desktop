@@ -26,8 +26,11 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $outExe) -Force | Out-Nul
 $manifestPath = Join-Path $payloadMeta 'manifest.json'
 $shimPath = Join-Path $hostDir 'installer-api.js'
 $sourcePath = Join-Path $hostDir 'InstallerHost.cs'
+$nativeUiSource = Join-Path $hostDir 'InstallerNativeUi.cs'
 $uninstallerSource = Join-Path $hostDir 'Uninstaller.cs'
 $iconPath = Join-Path $installerUi 'icon.ico'
+$logoPng = Join-Path $installerUi 'assets\se-logo.png'
+$termsHtml = Join-Path $installerUi 'assets\skyeditor-terms.html'
 $dpiManifest = Join-Path $hostDir 'app.manifest'
 
 # --- 1. 安装器界面压缩包 ---
@@ -114,7 +117,10 @@ $cscArgs = @(
     "/resource:$sdk\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll",
     "/resource:$sdk\Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll",
     "/resource:$sdk\WebView2Loader.dll,WebView2Loader.dll",
-    $sourcePath
+    "/resource:$logoPng,se-logo.png",
+    "/resource:$termsHtml,skyeditor-terms.html",
+    $sourcePath,
+    $nativeUiSource
 )
 
 $cscOutput = & $csc $cscArgs 2>&1

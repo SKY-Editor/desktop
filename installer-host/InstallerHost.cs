@@ -148,6 +148,7 @@ namespace SkyEditorInstaller
         private readonly float uiScale;
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private WebView2 webView;
+        private NativeInstallerUi nativeUi;
         private bool installing;
         private string lastTargetDir;
         private string lastExePath;
@@ -253,6 +254,11 @@ namespace SkyEditorInstaller
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (nativeUi != null)
+            {
+                nativeUi.Paint(e.Graphics);
+                return;
+            }
             base.OnPaint(e);
             if (uiReady)
             {
@@ -290,6 +296,60 @@ namespace SkyEditorInstaller
             }
         }
 
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleMouseMove(e.Location);
+            }
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleMouseLeave();
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleMouseDown(e);
+            }
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleMouseWheel(e);
+            }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleKeyDown(e);
+            }
+        }
+
+        protected override void OnKeyPress(KeyPressEventArgs e)
+        {
+            base.OnKeyPress(e);
+            if (nativeUi != null)
+            {
+                nativeUi.HandleKeyPress(e);
+            }
+        }
+
         private void OnFormClosed(object sender, FormClosedEventArgs e)
         {
             try
@@ -298,6 +358,10 @@ namespace SkyEditorInstaller
                 {
                     webView.Dispose();
                 }
+                if (nativeUi != null)
+                {
+                    nativeUi.Dispose();
+                }
             }
             catch
             {
@@ -305,15 +369,12 @@ namespace SkyEditorInstaller
             }
         }
 
-        private async void OnLoad(object sender, EventArgs e)
+        private void OnLoad(object sender, EventArgs e)
         {
             try
             {
                 Program.Log("Load begin");
-                PrepareUiFiles();
-                Program.Log("UI extracted");
                 manifestJson = Program.ReadResourceText("manifest.json");
-                uiShim = Program.ReadResourceText("installer-api.js");
             }
             catch (Exception ex)
             {
@@ -327,16 +388,69 @@ namespace SkyEditorInstaller
         {
             ApplyScaledSize("shown");
             Program.Log("Shown begin");
+
+            if (IsNativeForced())
+            {
+                Program.Log("Native UI forced by environment");
+                ShowNativeInstaller();
+                return;
+            }
+
+            string runtimeVersion;
+            if (!TryGetWebView2Runtime(out runtimeVersion))
+            {
+                Program.Log("WebView2 runtime unavailable at startup, using native UI");
+                ShowNativeInstaller();
+                return;
+            }
+            Program.Log("WebView2 runtime " + runtimeVersion);
+
             // 先把启动画面画出来，再创建 WebView2；避免 WebView2 初始化阻塞首帧绘制。
+            Program.Log("splash refresh begin");
             Refresh();
+            Program.Log("splash refresh done");
             BeginInvoke(new Action(InitializeWebView));
+            Program.Log("webview init queued");
+        }
+
+        private static bool IsNativeForced()
+        {
+            string forced = Environment.GetEnvironmentVariable("SKYEDITOR_HOST_FORCE_NATIVE");
+            return string.Equals(forced, "1", StringComparison.Ordinal)
+                || string.Equals(forced, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool TryGetWebView2Runtime(out string version)
+        {
+            try
+            {
+                version = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                return !string.IsNullOrEmpty(version);
+            }
+            catch
+            {
+                version = null;
+                return false;
+            }
         }
 
         private async void InitializeWebView()
         {
+            string runtimeVersion;
+            if (IsNativeForced() || !TryGetWebView2Runtime(out runtimeVersion))
+            {
+                Program.Log("WebView2 runtime unavailable, using native UI");
+                ShowNativeInstaller();
+                return;
+            }
+
             try
             {
                 Program.Log("WebView init begin");
+                PrepareUiFiles();
+                Program.Log("UI extracted");
+                uiShim = Program.ReadResourceText("installer-api.js");
+
                 webView = new WebView2();
                 webView.Dock = DockStyle.Fill;
                 webView.DefaultBackgroundColor = Color.White;
@@ -389,7 +503,41 @@ namespace SkyEditorInstaller
             }
             catch (Exception ex)
             {
-                Program.Log("ERROR " + ex);
+                Program.Log("WebView init failed, switching to native UI: " + ex);
+                ShowNativeInstaller();
+            }
+        }
+
+        private void ShowNativeInstaller()
+        {
+            if (nativeUi != null || IsDisposed)
+            {
+                return;
+            }
+            try
+            {
+                if (webView != null)
+                {
+                    try
+                    {
+                        Controls.Remove(webView);
+                        webView.Dispose();
+                    }
+                    catch
+                    {
+                        // best effort
+                    }
+                    webView = null;
+                }
+                nativeUi = new NativeInstallerUi(this, uiScale);
+                Program.Log("native: ctor returned");
+                uiReady = true;
+                Invalidate();
+                Program.Log("Native fallback UI active");
+            }
+            catch (Exception ex)
+            {
+                Program.Log("Native fallback failed: " + ex);
                 MessageBox.Show(this, ex.Message, "SKYEditor 安装程序", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
@@ -541,20 +689,132 @@ namespace SkyEditorInstaller
             };
         }
 
+        internal string NativeDisplayVersion
+        {
+            get
+            {
+                Dictionary<string, object> manifest = ParseObject(manifestJson);
+                return GetString(manifest, "displayVersion", "Distant 1.0.0 内测版");
+            }
+        }
+
+        internal string NativeVersion
+        {
+            get
+            {
+                Dictionary<string, object> manifest = ParseObject(manifestJson);
+                return GetString(manifest, "version", "1.0.0");
+            }
+        }
+
+        private string PerUserInstallPath()
+        {
+            return Directory.Exists("E:\\")
+                ? "E:\\SKYEditor"
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", ProductName);
+        }
+
+        private string AllUsersInstallPath()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), ProductName);
+        }
+
+        internal string NativePerUserPath
+        {
+            get { return PerUserInstallPath(); }
+        }
+
+        internal string NativeAllUsersPath
+        {
+            get { return AllUsersInstallPath(); }
+        }
+
+        internal string NativeChooseDirectory(string currentPath)
+        {
+            Dictionary<string, object> result = ChooseDirectory(currentPath);
+            if (!GetBool(result, "ok", false))
+            {
+                return string.Empty;
+            }
+            return GetString(result, "path", string.Empty);
+        }
+
+        internal Dictionary<string, object> NativeEnsureDirectory(string targetPath)
+        {
+            return EnsureDirectory(targetPath);
+        }
+
+        internal void NativeOpenFolder(string targetPath)
+        {
+            Dictionary<string, object> result = OpenFolder(targetPath);
+            if (!GetBool(result, "ok", false))
+            {
+                string error = GetString(result, "error", "无法打开安装目录");
+                MessageBox.Show(this, error, "SKYEditor 安装程序", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        internal void NativeFinish(bool launch)
+        {
+            HandleFinish(new Dictionary<string, object> {{"launch", launch}});
+        }
+
+        internal void NativeInstall(Dictionary<string, object> payload, Action<Dictionary<string, object>, string> completed)
+        {
+            RunNativeInstall(payload, completed);
+        }
+
+        private async void RunNativeInstall(Dictionary<string, object> payload, Action<Dictionary<string, object>, string> completed)
+        {
+            if (installing)
+            {
+                if (completed != null)
+                {
+                    completed(null, "安装正在进行中");
+                }
+                return;
+            }
+            installing = true;
+            Dictionary<string, object> result = null;
+            string error = null;
+            try
+            {
+                result = await Task.Run(() => Install(payload));
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+            finally
+            {
+                installing = false;
+            }
+            if (IsDisposed)
+            {
+                return;
+            }
+            if (completed != null)
+            {
+                completed(result, error);
+            }
+        }
+
+        internal void BeginWindowDrag()
+        {
+            NativeMethods.ReleaseCapture();
+            NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, NativeMethods.HTCAPTION, 0);
+        }
+
         private Dictionary<string, object> EnvironmentResult()
         {
             Dictionary<string, object> manifest = ParseObject(manifestJson);
-            string perUser = Directory.Exists("E:\\")
-                ? "E:\\SKYEditor"
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", ProductName);
-            string allUsers = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), ProductName);
             return new Dictionary<string, object>
             {
                 {"version", GetString(manifest, "version", "1.0.0")},
                 {"displayVersion", GetString(manifest, "displayVersion", "Distant 1.0.0 内测版")},
                 {"expectedBytes", GetLong(manifest, "expectedBytes", 0)},
-                {"perUserPath", perUser},
-                {"allUsersPath", allUsers}
+                {"perUserPath", PerUserInstallPath()},
+                {"allUsersPath", AllUsersInstallPath()}
             };
         }
 
@@ -1070,6 +1330,10 @@ namespace SkyEditorInstaller
 
         private void SendProgress(double percent, string stage)
         {
+            if (nativeUi != null)
+            {
+                nativeUi.UpdateProgressFromHost(percent, stage);
+            }
             Post(new Dictionary<string, object>
             {
                 {"type", "progress"},
