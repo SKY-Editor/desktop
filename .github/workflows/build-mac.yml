@@ -3,10 +3,10 @@ name: Build macOS Installer
 on:
   workflow_dispatch:
     inputs:
-      renderer_tag:
-        description: Release tag that contains dist-renderer-webpack.zip
+      renderer_ref:
+        description: Branch that contains the prebuilt dist-renderer-webpack bundle
         required: false
-        default: mac-build-assets
+        default: mac-build-renderer
 
 jobs:
   build-mac:
@@ -18,20 +18,23 @@ jobs:
       - name: Checkout desktop shell
         uses: actions/checkout@v4
 
+      - name: Checkout prebuilt renderer bundle
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.renderer_ref }}
+          path: .renderer-src
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Download prebuilt renderer bundle
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RENDERER_TAG: ${{ inputs.renderer_tag }}
+      - name: Use prebuilt renderer
         run: |
-          mkdir -p /tmp/sky-renderer
-          gh release download "$RENDERER_TAG" --pattern "dist-renderer-webpack.zip" --dir /tmp/sky-renderer
-          unzip -q /tmp/sky-renderer/dist-renderer-webpack.zip -d .
+          rm -rf dist-renderer-webpack
+          cp -R .renderer-src/dist-renderer-webpack ./dist-renderer-webpack
+          rm -rf .renderer-src
           test -f dist-renderer-webpack/editor/gui/index.js
           ls -lh dist-renderer-webpack/editor/gui/index.js
 
