@@ -1,6 +1,6 @@
 param(
     [string]$PayloadDir = 'E:\豆包下载\_payload',
-    [string]$OutputPath = 'E:\豆包下载\SKYEditor-Setup-Single\SKYEditor-Setup-1.0.0-x64.exe',
+    [string]$OutputPath = 'E:\豆包下载\SKYEditor-Setup-Single\SKYEditor Installer - Distant 1.0.0 Beta.exe',
     [switch]$SkipPayload
 )
 

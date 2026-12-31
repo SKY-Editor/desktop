@@ -16,9 +16,12 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("SKYEditor Setup")]
+[assembly: AssemblyTitle("SKYEditor Installer")]
 [assembly: AssemblyProduct("SKYEditor")]
+[assembly: AssemblyCompany("SKY Studio")]
+[assembly: AssemblyCopyright("Copyright © 2026 SKY Studio")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyInformationalVersion("Distant 1.0.0")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace SkyEditorInstaller
