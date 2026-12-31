@@ -1,0 +1,72 @@
+name: Build macOS Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      renderer_tag:
+        description: Release tag that contains dist-renderer-webpack.zip
+        required: false
+        default: mac-build-assets
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout desktop shell
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Download prebuilt renderer bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RENDERER_TAG: ${{ inputs.renderer_tag }}
+        run: |
+          mkdir -p /tmp/sky-renderer
+          gh release download "$RENDERER_TAG" --pattern "dist-renderer-webpack.zip" --dir /tmp/sky-renderer
+          unzip -q /tmp/sky-renderer/dist-renderer-webpack.zip -d .
+          test -f dist-renderer-webpack/editor/gui/index.js
+          ls -lh dist-renderer-webpack/editor/gui/index.js
+
+      - name: Prepare runtime directories
+        run: |
+          mkdir -p dist-library-files dist-extensions
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build universal macOS DMG
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npx electron-builder --mac --universal --publish never \
+            -c.mac.identity=- \
+            -c.mac.hardenedRuntime=false
+
+      - name: Collect and inspect artifact
+        run: |
+          ls -lh dist
+          APP_PATH="$(find dist -maxdepth 2 -name 'SKYEditor.app' -type d | head -n 1)"
+          echo "APP_PATH=$APP_PATH"
+          codesign -dv --verbose=4 "$APP_PATH" 2>&1 || true
+          lipo -info "$APP_PATH/Contents/MacOS/SKYEditor" || true
+          mkdir -p out
+          DMG_PATH="$(find dist -maxdepth 1 -name '*.dmg' -type f | head -n 1)"
+          test -n "$DMG_PATH"
+          cp "$DMG_PATH" "out/SKYEditor Installer - Distant 1.0.0 Beta.dmg"
+          shasum -a 256 "out/SKYEditor Installer - Distant 1.0.0 Beta.dmg"
+          ls -lh out
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKYEditor-macOS-1.0.0-universal
+          path: out/SKYEditor Installer - Distant 1.0.0 Beta.dmg
+          retention-days: 7
