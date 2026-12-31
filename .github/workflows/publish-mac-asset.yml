@@ -1,0 +1,39 @@
+name: Publish macOS Installer Asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Workflow run ID that produced the macOS DMG artifact
+        required: true
+        default: "52955091325"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download DMG artifact from build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p out
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" --pattern "SKYEditor-macOS-1.0.0-universal" --dir out
+          find out -type f -maxdepth 4 -printf '%p %s bytes\n'
+
+      - name: Publish DMG to prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mac-build-output"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "macOS Build Output" --prerelease --notes "Internal macOS installer build output."
+          fi
+          DMG="$(find out -name '*.dmg' -type f | head -n 1)"
+          test -n "$DMG"
+          cp "$DMG" "SKYEditor-macOS-1.0.0-universal.dmg"
+          shasum -a 256 "SKYEditor-macOS-1.0.0-universal.dmg"
+          gh release upload "$TAG" "SKYEditor-macOS-1.0.0-universal.dmg" --clobber
